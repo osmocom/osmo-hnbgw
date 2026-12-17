@@ -101,6 +101,9 @@ static int mobile_identity_decode_from_gmm_att_req(struct osmo_mobile_identity *
 	/* DRX parameter 10.5.5.6 */
 	cur += 2;
 
+	if (cur >= end)
+		return -ENOSPC;
+
 	/* Mobile Identity (P-TMSI or IMSI) 10.5.1.4 */
 	mi_len = *cur++;
 	mi_data = cur;
