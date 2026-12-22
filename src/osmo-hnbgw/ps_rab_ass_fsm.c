@@ -387,6 +387,12 @@ static int ps_rab_setup_access_remote(struct ps_rab_ass *rab_ass,
 
 	rab_id = rab_item->rAB_ID.buf[0];
 
+	/* transportLayerAddress is OPTIONAL */
+	if (!rab_item->transportLayerAddress) {
+		LOG_PS_RAB_ASS(rab_ass, LOGL_ERROR, "PS RAB Assignment Response without Transport Layer Address\n");
+		return -1;
+	}
+
 	rc = ranap_transp_layer_addr_decode2(&args.f_teid.addr, &args.use_x213_nsap, rab_item->transportLayerAddress);
 	if (rc < 0)
 		return rc;

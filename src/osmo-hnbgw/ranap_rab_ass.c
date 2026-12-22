@@ -393,6 +393,13 @@ int ranap_rab_ass_resp_ies_extract_inet_addr(struct osmo_sockaddr *addr, RANAP_R
 
 	rab_setup_or_modified_item = &rab_setup_or_modified_items_ies->raB_SetupOrModifiedItem;
 
+	/* transportLayerAddress is OPTIONAL */
+	if (!rab_setup_or_modified_item->transportLayerAddress) {
+		RANAP_DEBUG("RAB Assignment Response without Transport Layer Address\n");
+		rc = -EINVAL;
+		goto error;
+	}
+
 	/* Decode IP-Address */
 	rc = ranap_transp_layer_addr_decode2(addr, NULL, rab_setup_or_modified_item->transportLayerAddress);
 	if (rc < 0) {
@@ -519,6 +526,13 @@ int ranap_rab_ass_resp_ies_replace_inet_addr(RANAP_RAB_AssignmentResponseIEs_t *
 		return -EINVAL;
 
 	rab_setup_or_modified_item = &rab_setup_or_modified_items_ies->raB_SetupOrModifiedItem;
+
+	/* transportLayerAddress is OPTIONAL */
+	if (!rab_setup_or_modified_item->transportLayerAddress) {
+		RANAP_DEBUG("RAB Assignment Response without Transport Layer Address\n");
+		rc = -EINVAL;
+		goto error;
+	}
 
 	/* Before we can re-encode the transport layer address, we need to know the format it was encoded in. */
 	rc = ranap_transp_layer_addr_decode2(&addr_old, &uses_x213_nsap,
