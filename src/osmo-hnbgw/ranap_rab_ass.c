@@ -314,6 +314,7 @@ int ranap_rab_ass_req_ies_extract_inet_addr(struct osmo_sockaddr *addr, uint8_t 
 	RANAP_ProtocolIE_FieldPair_t *protocol_ie_field_pair;
 	RANAP_RAB_SetupOrModifyItemFirst_t _rab_setup_or_modify_item_first = { 0 };
 	RANAP_RAB_SetupOrModifyItemFirst_t *rab_setup_or_modify_item_first = &_rab_setup_or_modify_item_first;
+	RANAP_TransportLayerInformation_t *tli;
 	RANAP_TransportLayerAddress_t *trasp_layer_addr;
 	RANAP_IuTransportAssociation_t *transp_assoc;
 	uint16_t port;
@@ -340,8 +341,16 @@ int ranap_rab_ass_req_ies_extract_inet_addr(struct osmo_sockaddr *addr, uint8_t 
 		*rab_id = rab_setup_or_modify_item_first->rAB_ID.buf[0];
 	}
 
+	/* Transport Layer Information is OPTIONAL */
+	tli = rab_setup_or_modify_item_first->transportLayerInformation;
+	if (!tli) {
+		RANAP_DEBUG("RAB Assignment Request without Transport Layer Information\n");
+		rc = -EINVAL;
+		goto error;
+	}
+
 	/* Decode IP-Address */
-	trasp_layer_addr = &rab_setup_or_modify_item_first->transportLayerInformation->transportLayerAddress;
+	trasp_layer_addr = &tli->transportLayerAddress;
 	rc = ranap_transp_layer_addr_decode2(addr, NULL, trasp_layer_addr);
 	if (rc < 0) {
 		rc = -EINVAL;
@@ -349,7 +358,7 @@ int ranap_rab_ass_req_ies_extract_inet_addr(struct osmo_sockaddr *addr, uint8_t 
 	}
 
 	/* Decode port number */
-	transp_assoc = &rab_setup_or_modify_item_first->transportLayerInformation->iuTransportAssociation;
+	transp_assoc = &tli->iuTransportAssociation;
 	rc = ranap_transp_assoc_decode(&port, transp_assoc);
 	if (rc < 0) {
 		rc = -EINVAL;
@@ -452,6 +461,13 @@ int ranap_rab_ass_req_ies_replace_inet_addr(RANAP_RAB_AssignmentRequestIEs_t *ie
 	index = decode_rab_smditms_from_req_ies(rab_setup_or_modify_item_first, ies, rab_id);
 	if (index < 0)
 		return -EINVAL;
+
+	/* Transport Layer Information is OPTIONAL */
+	if (!rab_setup_or_modify_item_first->transportLayerInformation) {
+		RANAP_DEBUG("RAB Assignment Request without Transport Layer Information\n");
+		rc = -EINVAL;
+		goto error;
+	}
 
 	/* Replace transport-layer-information */
 	if (rab_setup_or_modify_item_first->transportLayerInformation->iuTransportAssociation.present ==

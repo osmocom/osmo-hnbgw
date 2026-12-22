@@ -184,8 +184,15 @@ static int ps_rab_setup_core_remote(struct ps_rab_ass *rab_ass, RANAP_ProtocolIE
 
 	rab_id = first.rAB_ID.buf[0];
 
-	/* Decode GTP endpoint IP-Address */
+	/* Transport Layer Information is OPTIONAL */
 	tli = first.transportLayerInformation;
+	if (!tli) {
+		LOG_PS_RAB_ASS(rab_ass, LOGL_ERROR, "PS RAB Assignment Request without Transport Layer Information\n");
+		rc = -EINVAL;
+		goto error_exit;
+	}
+
+	/* Decode GTP endpoint IP-Address */
 	transp_layer_addr = &tli->transportLayerAddress;
 	rc = ranap_transp_layer_addr_decode2(&f_teid.addr, &use_x213_nsap, transp_layer_addr);
 	if (rc < 0)
